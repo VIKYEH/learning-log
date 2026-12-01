@@ -24,6 +24,7 @@
     save: $("save"),
     list: $("log-list"),
     count: $("log-count"),
+    recentStats: $("recent-stats"),
     status: $("status")
   };
 
@@ -35,10 +36,14 @@
     els.status.dataset.kind = kind || "info";
   }
 
+  // 取得指定 Date 的本地日期字串（格式 2026-11-16）
+  function formatLocalDate(d) {
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+
   // 今天的日期（用這台電腦的時區），格式 2026-11-16
   function today() {
-    var d = new Date();
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    return formatLocalDate(new Date());
   }
 
   // ---------- 設定檢查：貼錯的東西在這裡先攔下來 ----------
@@ -155,6 +160,7 @@
     } else {
       els.list.replaceChildren();
       els.count.textContent = "";
+      if (els.recentStats) els.recentStats.textContent = "";
     }
   }
 
@@ -182,6 +188,25 @@
 
   function draw(rows) {
     els.count.textContent = "（" + rows.length + " 筆）";
+
+    // 計算最近 7 天（今天和前 6 天，今天沒記算 0）一共記了幾筆、幾分鐘
+    var todayStr = today();
+    var start = new Date();
+    start.setDate(start.getDate() - 6);
+    var sevenDaysAgoStr = formatLocalDate(start);
+
+    var recentRows = rows.filter(function (row) {
+      return row.log_date >= sevenDaysAgoStr && row.log_date <= todayStr;
+    });
+    var recentCount = recentRows.length;
+    var recentMinutes = recentRows.reduce(function (sum, row) {
+      return sum + (Number(row.minutes) || 0);
+    }, 0);
+
+    if (els.recentStats) {
+      els.recentStats.textContent = "最近 7 天：一共記了 " + recentCount + " 筆、" + recentMinutes + " 分鐘";
+    }
+
     var items = rows.map(function (row) {
       var li = document.createElement("li");
 
